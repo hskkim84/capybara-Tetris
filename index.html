@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦫 카피바라 테트리스</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='65' rx='35' ry='22' fill='%23C8A882'/%3E%3Cellipse cx='50' cy='40' rx='24' ry='20' fill='%23C8A882'/%3E%3Cellipse cx='32' cy='24' rx='8' ry='6' fill='%23C8A882'/%3E%3Cellipse cx='68' cy='24' rx='8' ry='6' fill='%23C8A882'/%3E%3Cellipse cx='50' cy='48' rx='13' ry='8' fill='%23B89060'/%3E%3Ccircle cx='46' cy='47' r='2' fill='%237A5030'/%3E%3Ccircle cx='54' cy='47' r='2' fill='%237A5030'/%3E%3Ccircle cx='42' cy='36' r='4' fill='%234A3020'/%3E%3Ccircle cx='58' cy='36' r='4' fill='%234A3020'/%3E%3Ccircle cx='43.5' cy='34.5' r='1.5' fill='white'/%3E%3Ccircle cx='59.5' cy='34.5' r='1.5' fill='white'/%3E%3Cpath d='M44 52 Q50 58 56 52' stroke='%237A5030' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='20' r='4' fill='%23FFB5BA'/%3E%3Ccircle cx='50' cy='20' r='2' fill='%23FFE066'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFF5E6;
+    --panel: #FFE8C8;
+    --border: #D4956A;
+    --accent1: #E8865A;
+    --accent2: #7DC87A;
+    --accent3: #6BB8D4;
+    --text: #5C3D2E;
+    --shadow: #C4734A;
+    --white: #FFFDF9;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Nunito', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(232,134,90,0.12) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(107,184,212,0.12) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(125,200,122,0.08) 0%, transparent 60%);
+  }
+
+  /* floating deco */
+  .deco {
+    position: fixed;
+    font-size: 2rem;
+    opacity: 0.18;
+    animation: float 6s ease-in-out infinite;
+    pointer-events: none;
+    user-select: none;
+  }
+  .deco:nth-child(1) { top:5%; left:3%; animation-delay:0s; }
+  .deco:nth-child(2) { top:15%; right:4%; animation-delay:1.5s; font-size:1.5rem; }
+  .deco:nth-child(3) { bottom:10%; left:5%; animation-delay:3s; font-size:1.8rem; }
+  .deco:nth-child(4) { bottom:20%; right:3%; animation-delay:2s; font-size:1.3rem; }
+  .deco:nth-child(5) { top:45%; left:1%; animation-delay:4s; font-size:1.2rem; }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-14px) rotate(5deg); }
+  }
+
+  h1 {
+    font-family: 'Gaegu', cursive;
+    font-size: 2.4rem;
+    color: var(--accent1);
+    text-shadow: 3px 3px 0 var(--shadow);
+    margin-bottom: 14px;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  .game-wrapper {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+  }
+
+  /* Side panels */
+  .side-panel {
+    width: 130px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel-box {
+    background: var(--white);
+    border: 3px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 4px 4px 0 var(--shadow);
+    text-align: center;
+  }
+
+  .panel-box h3 {
+    font-family: 'Gaegu', cursive;
+    font-size: 1rem;
+    color: var(--accent1);
+    margin-bottom: 6px;
+  }
+
+  .panel-box .value {
+    font-family: 'Gaegu', cursive;
+    font-size: 1.6rem;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  #next-canvas {
+    display: block;
+    margin: 0 auto;
+    border-radius: 8px;
+  }
+
+  /* Main board */
+  .board-container {
+    position: relative;
+    background: var(--white);
+    border: 4px solid var(--border);
+    border-radius: 20px;
+    padding: 10px;
+    box-shadow: 6px 6px 0 var(--shadow), 0 0 0 2px var(--panel);
+  }
+
+  #tetris-canvas {
+    display: block;
+    border-radius: 10px;
+  }
+
+  /* Overlay screens */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,245,230,0.94);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 10;
+  }
+
+  .overlay h2 {
+    font-family: 'Gaegu', cursive;
+    font-size: 2.2rem;
+    color: var(--accent1);
+    text-shadow: 2px 2px 0 var(--shadow);
+    text-align: center;
+  }
+
+  .overlay p {
+    font-size: 1rem;
+    color: var(--text);
+    opacity: 0.8;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .btn {
+    font-family: 'Gaegu', cursive;
+    font-size: 1.3rem;
+    background: var(--accent1);
+    color: white;
+    border: 3px solid var(--shadow);
+    border-radius: 50px;
+    padding: 10px 32px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--shadow);
+    transition: transform 0.1s, box-shadow 0.1s;
+    letter-spacing: 1px;
+  }
+
+  .btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--shadow); }
+  .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--shadow); }
+
+  .capybara-emoji {
+    font-size: 3.5rem;
+    animation: bounce 1s ease-in-out infinite;
+  }
+
+  .capybara-svg {
+    animation: bounce 1s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* Controls hint */
+  .controls-hint {
+    background: var(--white);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 0.72rem;
+    color: var(--text);
+    line-height: 1.8;
+    box-shadow: 3px 3px 0 var(--shadow);
+  }
+
+  .controls-hint h3 {
+    font-family: 'Gaegu', cursive;
+    color: var(--accent1);
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+  }
+
+  .key {
+    display: inline-block;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    padding: 0 5px;
+    font-weight: 700;
+    font-size: 0.7rem;
+  }
+
+  /* line-clear effect */
+  .flash {
+    animation: flashRow 0.3s ease;
+  }
+
+  @keyframes flashRow {
+    0% { opacity:1; }
+    50% { opacity:0.2; }
+    100% { opacity:1; }
+  }
+
+  /* score pop */
+  .score-pop {
+    position: absolute;
+    font-family: 'Gaegu', cursive;
+    font-size: 1.4rem;
+    color: var(--accent1);
+    font-weight: 900;
+    pointer-events: none;
+    animation: scorePop 0.9s forwards;
+    z-index: 20;
+    white-space: nowrap;
+  }
+
+  @keyframes scorePop {
+    0%   { opacity:1; transform: translateY(0) scale(1); }
+    60%  { opacity:1; transform: translateY(-40px) scale(1.2); }
+    100% { opacity:0; transform: translateY(-70px) scale(0.8); }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Floating deco -->
+<div class="deco">🌿</div>
+<div class="deco">🌸</div>
+<div class="deco">🍃</div>
+<div class="deco">🌼</div>
+<div class="deco">🍀</div>
+
+<h1 style="display:flex;align-items:center;justify-content:center;gap:10px;">
+  <svg width="40" height="34" viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="55" cy="62" rx="36" ry="22" fill="#C8A882"/>
+    <ellipse cx="55" cy="38" rx="24" ry="20" fill="#C8A882"/>
+    <ellipse cx="36" cy="22" rx="8" ry="6" fill="#C8A882"/>
+    <ellipse cx="74" cy="22" rx="8" ry="6" fill="#C8A882"/>
+    <ellipse cx="36" cy="22" rx="5" ry="3.5" fill="#E8C8A0"/>
+    <ellipse cx="74" cy="22" rx="5" ry="3.5" fill="#E8C8A0"/>
+    <ellipse cx="55" cy="46" rx="13" ry="9" fill="#B89060"/>
+    <circle cx="51" cy="45" r="2" fill="#7A5030"/>
+    <circle cx="59" cy="45" r="2" fill="#7A5030"/>
+    <circle cx="46" cy="34" r="4.5" fill="#4A3020"/>
+    <circle cx="64" cy="34" r="4.5" fill="#4A3020"/>
+    <circle cx="47.5" cy="32.5" r="1.5" fill="white"/>
+    <circle cx="65.5" cy="32.5" r="1.5" fill="white"/>
+    <path d="M48 50 Q55 56 62 50" stroke="#7A5030" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <ellipse cx="35" cy="80" rx="9" ry="7" fill="#B89060"/>
+    <ellipse cx="50" cy="82" rx="9" ry="7" fill="#B89060"/>
+    <ellipse cx="65" cy="82" rx="9" ry="7" fill="#B89060"/>
+    <ellipse cx="78" cy="80" rx="9" ry="7" fill="#B89060"/>
+    <circle cx="55" cy="18" r="4" fill="#FFB5BA"/>
+    <circle cx="55" cy="18" r="2" fill="#FFE066"/>
+  </svg>
+  카피바라 테트리스
+</h1>
+
+<div class="game-wrapper">
+  <!-- Left panel -->
+  <div class="side-panel">
+    <div class="panel-box">
+      <h3>점수 🌟</h3>
+      <div class="value" id="score">0</div>
+    </div>
+    <div class="panel-box">
+      <h3>레벨 🎀</h3>
+      <div class="value" id="level">1</div>
+    </div>
+    <div class="panel-box">
+      <h3>라인 🌿</h3>
+      <div class="value" id="lines">0</div>
+    </div>
+    <div class="controls-hint">
+      <h3>조작법 🎮</h3>
+      <span class="key">←→</span> 이동<br>
+      <span class="key">↑</span> 회전<br>
+      <span class="key">↓</span> 빠르게<br>
+      <span class="key">Space</span> 즉시 낙하<br>
+      <span class="key">P</span> 일시정지
+    </div>
+  </div>
+
+  <!-- Board -->
+  <div class="board-container" id="board-container">
+    <canvas id="tetris-canvas" width="240" height="480"></canvas>
+
+    <!-- Start screen -->
+    <div class="overlay" id="start-screen">
+      <svg class="capybara-svg" width="110" height="90" viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="55" cy="62" rx="36" ry="22" fill="#C8A882"/>
+        <ellipse cx="55" cy="38" rx="24" ry="20" fill="#C8A882"/>
+        <ellipse cx="36" cy="22" rx="8" ry="6" fill="#C8A882"/>
+        <ellipse cx="74" cy="22" rx="8" ry="6" fill="#C8A882"/>
+        <ellipse cx="36" cy="22" rx="5" ry="3.5" fill="#E8C8A0"/>
+        <ellipse cx="74" cy="22" rx="5" ry="3.5" fill="#E8C8A0"/>
+        <ellipse cx="55" cy="46" rx="13" ry="9" fill="#B89060"/>
+        <circle cx="51" cy="45" r="2" fill="#7A5030"/>
+        <circle cx="59" cy="45" r="2" fill="#7A5030"/>
+        <circle cx="46" cy="34" r="4.5" fill="#4A3020"/>
+        <circle cx="64" cy="34" r="4.5" fill="#4A3020"/>
+        <circle cx="47.5" cy="32.5" r="1.5" fill="white"/>
+        <circle cx="65.5" cy="32.5" r="1.5" fill="white"/>
+        <path d="M48 50 Q55 56 62 50" stroke="#7A5030" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <ellipse cx="35" cy="80" rx="9" ry="7" fill="#B89060"/>
+        <ellipse cx="50" cy="82" rx="9" ry="7" fill="#B89060"/>
+        <ellipse cx="65" cy="82" rx="9" ry="7" fill="#B89060"/>
+        <ellipse cx="78" cy="80" rx="9" ry="7" fill="#B89060"/>
+        <circle cx="55" cy="18" r="4" fill="#FFB5BA"/>
+        <circle cx="55" cy="18" r="2" fill="#FFE066"/>
+      </svg>
+      <h2>카피바라<br>테트리스!</h2>
+      <p>귀여운 카피바라와 함께<br>블록을 쌓아보세요 🌿</p>
+      <button class="btn" id="start-btn">시작하기 🎉</button>
+    </div>
+
+    <!-- Pause screen -->
+    <div class="overlay hidden" id="pause-screen">
+      <div style="font-size:3rem">⏸️</div>
+      <h2>잠깐 쉬어요~</h2>
+      <p>카피바라가 기다리고 있어요</p>
+      <button class="btn" id="resume-btn">계속하기 🦫</button>
+    </div>
+
+    <!-- Game over screen -->
+    <div class="overlay hidden" id="gameover-screen">
+      <div style="font-size:3rem">😢</div>
+      <h2>게임 오버!</h2>
+      <p>최종 점수: <strong id="final-score">0</strong>점</p>
+      <p style="font-size:0.85rem">카피바라가 응원해요! 다시 도전~</p>
+      <button class="btn" id="restart-btn">다시 하기 🦫</button>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="side-panel">
+    <div class="panel-box">
+      <h3>다음 블록</h3>
+      <canvas id="next-canvas" width="100" height="100"></canvas>
+    </div>
+    <div class="panel-box">
+      <svg width="80" height="70" viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="55" cy="62" rx="36" ry="22" fill="#C8A882"/>
+        <ellipse cx="55" cy="38" rx="24" ry="20" fill="#C8A882"/>
+        <ellipse cx="36" cy="22" rx="8" ry="6" fill="#C8A882"/>
+        <ellipse cx="74" cy="22" rx="8" ry="6" fill="#C8A882"/>
+        <ellipse cx="36" cy="22" rx="5" ry="3.5" fill="#E8C8A0"/>
+        <ellipse cx="74" cy="22" rx="5" ry="3.5" fill="#E8C8A0"/>
+        <ellipse cx="55" cy="46" rx="13" ry="9" fill="#B89060"/>
+        <circle cx="51" cy="45" r="2" fill="#7A5030"/>
+        <circle cx="59" cy="45" r="2" fill="#7A5030"/>
+        <circle cx="46" cy="34" r="4.5" fill="#4A3020"/>
+        <circle cx="64" cy="34" r="4.5" fill="#4A3020"/>
+        <circle cx="47.5" cy="32.5" r="1.5" fill="white"/>
+        <circle cx="65.5" cy="32.5" r="1.5" fill="white"/>
+        <path d="M48 50 Q55 56 62 50" stroke="#7A5030" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <ellipse cx="35" cy="80" rx="9" ry="7" fill="#B89060"/>
+        <ellipse cx="50" cy="82" rx="9" ry="7" fill="#B89060"/>
+        <ellipse cx="65" cy="82" rx="9" ry="7" fill="#B89060"/>
+        <ellipse cx="78" cy="80" rx="9" ry="7" fill="#B89060"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('tetris-canvas');
+const ctx = canvas.getContext('2d');
+const nextCanvas = document.getElementById('next-canvas');
+const nextCtx = nextCanvas.getContext('2d');
+
+const COLS = 12, ROWS = 24;
+const BLOCK = canvas.width / COLS; // 20px
+
+// Cute pastel color palette + capybara emoji per piece
+const PIECES = [
+  { shape: [[1,1,1,1]],            color: '#FFB5BA', emoji: '🦫', name:'I' },
+  { shape: [[1,1],[1,1]],          color: '#FFDCA0', emoji: '🌼', name:'O' },
+  { shape: [[0,1,0],[1,1,1]],      color: '#B5D8FF', emoji: '🌿', name:'T' },
+  { shape: [[1,0,0],[1,1,1]],      color: '#C8F0C0', emoji: '🍃', name:'L' },
+  { shape: [[0,0,1],[1,1,1]],      color: '#FFD6A5', emoji: '🌸', name:'J' },
+  { shape: [[0,1,1],[1,1,0]],      color: '#D4B5FF', emoji: '🍀', name:'S' },
+  { shape: [[1,1,0],[0,1,1]],      color: '#FFC8E0', emoji: '🌺', name:'Z' },
+];
+
+const CAPYBARA_FACE = '🦫';
+
+let board, current, next, score, level, lines, gameState, dropTimer, dropInterval;
+
+function createBoard() {
+  return Array.from({length: ROWS}, () => Array(COLS).fill(null));
+}
+
+function randomPiece() {
+  const p = PIECES[Math.floor(Math.random() * PIECES.length)];
+  return {
+    shape: p.shape.map(r => [...r]),
+    color: p.color,
+    emoji: p.emoji,
+    x: Math.floor(COLS/2) - Math.floor(p.shape[0].length/2),
+    y: 0
+  };
+}
+
+function initGame() {
+  board = createBoard();
+  score = 0; level = 1; lines = 0;
+  updateUI();
+  current = randomPiece();
+  next = randomPiece();
+  drawNext();
+  dropInterval = 800;
+  gameState = 'playing';
+}
+
+function updateUI() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('level').textContent = level;
+  document.getElementById('lines').textContent = lines;
+}
+
+function isValid(shape, ox, oy) {
+  for (let r = 0; r < shape.length; r++) {
+    for (let c = 0; c < shape[r].length; c++) {
+      if (!shape[r][c]) continue;
+      const nx = ox + c, ny = oy + r;
+      if (nx < 0 || nx >= COLS || ny >= ROWS) return false;
+      if (ny >= 0 && board[ny][nx]) return false;
+    }
+  }
+  return true;
+}
+
+function rotate(shape) {
+  return shape[0].map((_, c) => shape.map(r => r[c]).reverse());
+}
+
+function lock() {
+  for (let r = 0; r < current.shape.length; r++) {
+    for (let c = 0; c < current.shape[r].length; c++) {
+      if (!current.shape[r][c]) continue;
+      const ny = current.y + r;
+      if (ny < 0) { triggerGameOver(); return; }
+      board[ny][current.x + c] = { color: current.color, emoji: current.emoji };
+    }
+  }
+  clearLines();
+  current = next;
+  next = randomPiece();
+  drawNext();
+  if (!isValid(current.shape, current.x, current.y)) {
+    triggerGameOver();
+  }
+}
+
+function clearLines() {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(c => c !== null)) {
+      board.splice(r, 1);
+      board.unshift(Array(COLS).fill(null));
+      cleared++; r++;
+    }
+  }
+  if (cleared > 0) {
+    const pts = [0, 100, 300, 500, 800][cleared] * level;
+    score += pts;
+    lines += cleared;
+    level = Math.floor(lines / 10) + 1;
+    dropInterval = Math.max(100, 800 - (level - 1) * 70);
+    updateUI();
+    showScorePop(pts, cleared);
+  }
+}
+
+function showScorePop(pts, cleared) {
+  const container = document.getElementById('board-container');
+  const el = document.createElement('div');
+  el.className = 'score-pop';
+  const msgs = ['', '+100 ✨', '+300 🌟🌟', '+500 💫💫💫', '+800 🎉테트리스!'];
+  el.textContent = msgs[cleared] || `+${pts}`;
+  el.style.left = (Math.random() * 60 + 20) + '%';
+  el.style.top = '50%';
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function triggerGameOver() {
+  gameState = 'gameover';
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('gameover-screen').classList.remove('hidden');
+}
+
+// Drawing
+function drawBlock(c, x, y, size, forNext = false) {
+  if (!c) return;
+  const cx = x * size, cy = y * size;
+  // rounded rect
+  ctx2 = forNext ? nextCtx : ctx;
+  const r = size * 0.22;
+  ctx2.beginPath();
+  ctx2.roundRect(cx + 1, cy + 1, size - 2, size - 2, r);
+  ctx2.fillStyle = c.color || c;
+  ctx2.fill();
+  // shine
+  ctx2.beginPath();
+  ctx2.roundRect(cx + 3, cy + 3, size * 0.45, size * 0.3, 3);
+  ctx2.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx2.fill();
+  // emoji face
+  ctx2.font = `${size * 0.56}px serif`;
+  ctx2.textAlign = 'center';
+  ctx2.textBaseline = 'middle';
+  ctx2.fillText(c.emoji || CAPYBARA_FACE, cx + size / 2, cy + size / 2 + 1);
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // grid
+  ctx.strokeStyle = 'rgba(212,149,106,0.12)';
+  ctx.lineWidth = 0.5;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      ctx.strokeRect(c * BLOCK, r * BLOCK, BLOCK, BLOCK);
+    }
+  }
+
+  // locked blocks
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c]) drawBlock(board[r][c], c, r, BLOCK);
+    }
+  }
+
+  // ghost piece
+  let ghostY = current.y;
+  while (isValid(current.shape, current.x, ghostY + 1)) ghostY++;
+  if (ghostY !== current.y) {
+    for (let r = 0; r < current.shape.length; r++) {
+      for (let c = 0; c < current.shape[r].length; c++) {
+        if (!current.shape[r][c]) continue;
+        const gx = (current.x + c) * BLOCK, gy = (ghostY + r) * BLOCK;
+        ctx.beginPath();
+        ctx.roundRect(gx + 2, gy + 2, BLOCK - 4, BLOCK - 4, BLOCK * 0.2);
+        ctx.strokeStyle = current.color;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.3;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // current piece
+  for (let r = 0; r < current.shape.length; r++) {
+    for (let c = 0; c < current.shape[r].length; c++) {
+      if (!current.shape[r][c]) continue;
+      drawBlock({ color: current.color, emoji: current.emoji }, current.x + c, current.y + r, BLOCK);
+    }
+  }
+}
+
+function drawNext() {
+  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  const s = next.shape;
+  const bsize = 22;
+  const offX = Math.floor((nextCanvas.width / bsize - s[0].length) / 2);
+  const offY = Math.floor((nextCanvas.height / bsize - s.length) / 2);
+  for (let r = 0; r < s.length; r++) {
+    for (let c = 0; c < s[r].length; c++) {
+      if (!s[r][c]) continue;
+      // draw on nextCtx using drawBlock helper (needs ctx2 trick)
+      const cx = (offX + c) * bsize, cy = (offY + r) * bsize;
+      const re = bsize * 0.22;
+      nextCtx.beginPath();
+      nextCtx.roundRect(cx + 1, cy + 1, bsize - 2, bsize - 2, re);
+      nextCtx.fillStyle = next.color;
+      nextCtx.fill();
+      nextCtx.beginPath();
+      nextCtx.roundRect(cx + 3, cy + 3, bsize * 0.45, bsize * 0.3, 3);
+      nextCtx.fillStyle = 'rgba(255,255,255,0.45)';
+      nextCtx.fill();
+      nextCtx.font = `${bsize * 0.58}px serif`;
+      nextCtx.textAlign = 'center';
+      nextCtx.textBaseline = 'middle';
+      nextCtx.fillText(next.emoji, cx + bsize / 2, cy + bsize / 2 + 1);
+    }
+  }
+}
+
+// Game loop
+let lastTime = 0;
+function gameLoop(time = 0) {
+  if (gameState !== 'playing') return;
+  const dt = time - lastTime;
+  lastTime = time;
+  dropTimer = (dropTimer || 0) + dt;
+  if (dropTimer >= dropInterval) {
+    dropTimer = 0;
+    if (isValid(current.shape, current.x, current.y + 1)) {
+      current.y++;
+    } else {
+      lock();
+    }
+  }
+  drawBoard();
+  requestAnimationFrame(gameLoop);
+}
+
+// Controls
+document.addEventListener('keydown', e => {
+  if (gameState !== 'playing') return;
+  switch(e.key) {
+    case 'ArrowLeft':
+      if (isValid(current.shape, current.x - 1, current.y)) current.x--;
+      break;
+    case 'ArrowRight':
+      if (isValid(current.shape, current.x + 1, current.y)) current.x++;
+      break;
+    case 'ArrowDown':
+      if (isValid(current.shape, current.x, current.y + 1)) { current.y++; score += 1; }
+      break;
+    case 'ArrowUp': {
+      const r = rotate(current.shape);
+      if (isValid(r, current.x, current.y)) current.shape = r;
+      else if (isValid(r, current.x - 1, current.y)) { current.shape = r; current.x--; }
+      else if (isValid(r, current.x + 1, current.y)) { current.shape = r; current.x++; }
+      break;
+    }
+    case ' ':
+      e.preventDefault();
+      while (isValid(current.shape, current.x, current.y + 1)) { current.y++; score += 2; }
+      lock();
+      break;
+    case 'p': case 'P':
+      gameState = 'paused';
+      document.getElementById('pause-screen').classList.remove('hidden');
+      break;
+  }
+  updateUI();
+});
+
+// Touch controls (swipe)
+let touchStartX, touchStartY;
+canvas.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  e.preventDefault();
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+  if (gameState !== 'playing') return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 20 && isValid(current.shape, current.x + 1, current.y)) current.x++;
+    else if (dx < -20 && isValid(current.shape, current.x - 1, current.y)) current.x--;
+  } else {
+    if (dy > 20) {
+      while (isValid(current.shape, current.x, current.y + 1)) { current.y++; score += 2; }
+      lock();
+    } else if (dy < -20) {
+      const r = rotate(current.shape);
+      if (isValid(r, current.x, current.y)) current.shape = r;
+    }
+  }
+  e.preventDefault();
+}, { passive: false });
+
+// Buttons
+document.getElementById('start-btn').addEventListener('click', () => {
+  document.getElementById('start-screen').classList.add('hidden');
+  initGame();
+  requestAnimationFrame(gameLoop);
+});
+
+document.getElementById('resume-btn').addEventListener('click', () => {
+  document.getElementById('pause-screen').classList.add('hidden');
+  gameState = 'playing';
+  lastTime = 0;
+  requestAnimationFrame(gameLoop);
+});
+
+document.getElementById('restart-btn').addEventListener('click', () => {
+  document.getElementById('gameover-screen').classList.add('hidden');
+  initGame();
+  lastTime = 0;
+  requestAnimationFrame(gameLoop);
+});
+
+// polyfill roundRect if needed
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
+    this.beginPath();
+    this.moveTo(x+r, y);
+    this.lineTo(x+w-r, y);
+    this.quadraticCurveTo(x+w, y, x+w, y+r);
+    this.lineTo(x+w, y+h-r);
+    this.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    this.lineTo(x+r, y+h);
+    this.quadraticCurveTo(x, y+h, x, y+h-r);
+    this.lineTo(x, y+r);
+    this.quadraticCurveTo(x, y, x+r, y);
+    this.closePath();
+    return this;
+  };
+}
+</script>
+</body>
+</html>
